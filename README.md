@@ -5,7 +5,7 @@ Official versioned, strictly typed Python (3.12+) protocol client for the
 
 ## Protocol Contract
 
-- **Protocol version:** `1.8.0` (synced from `petal-labs/tahiti@0562492`)
+- **Protocol version:** `1.9.0` (synced from `petal-labs/tahiti@d0a10de`)
 - **OpenAPI specification:** `protocol/openapi.yaml`
 - **Golden HTTP conformance fixtures:** `protocol/fixtures/http/*.json`
 
