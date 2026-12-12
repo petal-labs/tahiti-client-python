@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Python ${{ matrix.python-version }} (lint, mypy, conformance, wheel contract)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.14.10", "3.12"]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up pinned uv toolchain
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Install locked dev environment
+        run: uv sync --frozen --python "${{ matrix.python-version }}"
+
+      - name: Report Python and OpenSSL versions
+        run: |
+          uv run --no-sync python -c '
+          import ssl, sys
+          print("Python:", sys.version)
+          print("OpenSSL:", ssl.OPENSSL_VERSION, ssl.OPENSSL_VERSION_INFO)
+          if sys.version_info >= (3, 14):
+              assert ssl.OPENSSL_VERSION_INFO >= (3, 5, 0), (
+                  f"Expected OpenSSL >= 3.5 for native X25519MLKEM768, got {ssl.OPENSSL_VERSION}"
+              )
+          '
+
+      - name: Verify zero runtime dependencies
+        run: |
+          uv run --no-sync python -c '
+          import tomllib
+          with open("pyproject.toml", "rb") as f:
+              data = tomllib.load(f)
+          deps = data["project"].get("dependencies", [])
+          assert deps == [], f"Unexpected runtime dependencies: {deps}"
+          '
+
+      - name: Lint and format check (ruff)
+        run: |
+          uv run --no-sync ruff check src tests examples
+          uv run --no-sync ruff format --check src tests examples
+
+      - name: Strict static type check (mypy)
+        run: uv run --no-sync mypy src tests examples
+
+      - name: Run conformance, TLS/PQC, security, cancellation, and live-harness tests
+        run: uv run --no-sync pytest
+
+      - name: Run external wheel package release contract
+        run: ./tests/python_package_release_contract.sh
