@@ -124,6 +124,11 @@ uv run pytest
 ./tests/python_package_release_contract.sh
 ```
 
+## Contributing & Security
+
+- See [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) for development setup and contribution guidelines.
+- Report security vulnerabilities privately following [`SECURITY.md`](SECURITY.md).
+
 ## License
 
 Licensed under the [MIT License](LICENSE).
